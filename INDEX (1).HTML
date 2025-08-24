@@ -1,0 +1,178 @@
+<!DOCTYPE html><html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lluvia de tulipanes 🌷</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fondamento&display=swap');:root {
+  --duration: 20000ms; /* 20 segundos de lluvia */
+}
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Color Emoji", "Apple Color Emoji", sans-serif;
+  background: radial-gradient(1200px 600px at 20% 10%, #ffe4f1 0%, #ffd0e6 30%, #ffc1df 45%, #ffb6db 60%, #ff9fd0 100%);
+}
+
+#rain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  filter: drop-shadow(0 6px 6px rgba(0,0,0,.08));
+}
+
+.tulip {
+  position: fixed;
+  top: -10vh;
+  font-size: clamp(24px, 4.2vw, 56px);
+  will-change: transform, top, left;
+  animation: fall var(--fallDur) linear forwards;
+  transform: translateY(-10vh) rotate(var(--rotStart));
+  user-select: none;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(110vh) rotate(var(--rotEnd));
+  }
+}
+
+#message {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 6vmin;
+  background: url('https://i.ibb.co/N6BmDX5G/bg.jpg') center/cover no-repeat;
+  color: #5b1842;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .9s ease, visibility 0s linear .9s;
+}
+
+#message.show {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .9s ease;
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 24px;
+  padding: clamp(18px, 4vmin, 36px);
+  box-shadow: 0 20px 60px rgba(91, 24, 66, 0.15);
+  max-width: min(900px, 92vw);
+  backdrop-filter: blur(6px);
+  font-family: 'Fondamento', cursive;
+}
+
+.headline {
+  font-weight: 800;
+  font-size: clamp(28px, 6.2vw, 56px);
+  line-height: 1.1;
+  margin: 0 0 .4em 0;
+  animation: glow 3s ease-in-out infinite alternate;
+}
+
+.sub {
+  font-size: clamp(16px, 3.6vw, 22px);
+  margin: 0;
+  animation: glow 3s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from {
+    text-shadow: 0 0 6px #ffaad9, 0 0 12px #ffbde2, 0 0 20px #ffd6ee;
+    color: #5b1842;
+  }
+  to {
+    text-shadow: 0 0 12px #ff6fb5, 0 0 24px #ff92c7, 0 0 36px #ffbde2;
+    color: #7a2057;
+  }
+}
+
+.fadeout {
+  animation: fadeout .9s ease forwards;
+}
+
+@keyframes fadeout {
+  to { opacity: 0; }
+}
+
+  </style>
+</head>
+<body>
+  <div id="rain" aria-hidden="true"></div>  <section id="message" role="dialog" aria-live="polite">
+    <div class="card">
+      <h1 class="headline">Feliz día del lector,<br>para mi lectora favorita…</h1>
+      <p class="sub">que eres tú, <strong>Mileva</strong> 🌷</p>
+    </div>
+  </section>  <script>
+    (function () {
+      const rain = document.getElementById('rain');
+      const message = document.getElementById('message');
+
+      const RAIN_TIME = 20000;
+      const SPAWN_EVERY = 70;
+
+      let spawning = true;
+      const start = performance.now();
+
+      const rand = (min, max) => Math.random() * (max - min) + min;
+
+      function createTulip() {
+        const el = document.createElement('div');
+        el.className = 'tulip';
+        el.textContent = '🌷';
+
+        const size = rand(28, 68);
+        el.style.fontSize = size + 'px';
+
+        const vw = window.innerWidth;
+        el.style.left = rand(-0.5 * size, vw - size + 0.5 * size) + 'px';
+
+        const fallDur = rand(6500, 13000);
+        el.style.setProperty('--fallDur', fallDur + 'ms');
+
+        const startRot = rand(-40, 40) + 'deg';
+        const endRot = rand(-220, 220) + 'deg';
+        el.style.setProperty('--rotStart', startRot);
+        el.style.setProperty('--rotEnd', endRot);
+
+        el.addEventListener('animationend', () => {
+          el.style.animation = 'none';
+          const vh = window.innerHeight;
+          const finalTop = rand(10, vh - 60);
+          el.style.top = finalTop + 'px';
+          const currentLeft = parseFloat(el.style.left);
+          el.style.left = (currentLeft + rand(-18, 18)) + 'px';
+          el.style.transform = 'rotate(' + rand(-25, 25) + 'deg)';
+        }, { once: true });
+
+        rain.appendChild(el);
+      }
+
+      const spawnTimer = setInterval(() => {
+        const elapsed = performance.now() - start;
+        if (!spawning || elapsed > RAIN_TIME) {
+          clearInterval(spawnTimer);
+          setTimeout(() => {
+            rain.classList.add('fadeout');
+            message.classList.add('show');
+          }, 900);
+          return;
+        }
+
+        const burst = elapsed < 4000 ? 5 : (elapsed < 10000 ? 3 : 2);
+        for (let i = 0; i < burst; i++) createTulip();
+      }, SPAWN_EVERY);
+
+      setTimeout(() => { spawning = false; }, RAIN_TIME);
+
+      window.addEventListener('resize', () => {});
+    })();
+  </script></body>
+</html>
